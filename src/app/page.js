@@ -71,6 +71,7 @@ export default function Dashboard() {
   const [isDriverModalOpen, setIsDriverModalOpen] = useState(false);
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
   const [isGasStationModalOpen, setIsGasStationModalOpen] = useState(false);
+  const [gasStationModalConfig, setGasStationModalConfig] = useState({ mode: 'list', station: null });
   const [gasStationsVersion, setGasStationsVersion] = useState(0);
   const [selectedTrip, setSelectedTrip] = useState(null);
   const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
@@ -1129,6 +1130,16 @@ export default function Dashboard() {
         vehicles={vehicles}
         trips={trips}
         refreshKey={gasStationsVersion}
+        canManageStations={user?.role === 'adm'}
+        onAddStation={() => {
+          setGasStationModalConfig({ mode: 'create', station: null });
+          setIsGasStationModalOpen(true);
+        }}
+        onEditStation={(station) => {
+          setGasStationModalConfig({ mode: 'edit', station });
+          setIsGasStationModalOpen(true);
+        }}
+        onStationsChanged={() => setGasStationsVersion((v) => v + 1)}
       />
 
       {/* SEARCH AND FILTERS BAR */}
@@ -1472,7 +1483,12 @@ export default function Dashboard() {
               style={{ flex: 1, padding: '0.5rem', minWidth: '80px', opacity: user?.role === 'adm' ? 1 : 0.5, cursor: user?.role === 'adm' ? 'pointer' : 'not-allowed' }}
               disabled={user?.role !== 'adm'}
               title={user?.role === 'adm' ? 'Gerenciar postos' : 'Apenas administradores podem gerenciar postos'}
-              onClick={() => user?.role === 'adm' && setIsGasStationModalOpen(true)}
+              onClick={() => {
+                if (user?.role === 'adm') {
+                  setGasStationModalConfig({ mode: 'list', station: null });
+                  setIsGasStationModalOpen(true);
+                }
+              }}
             >
               <Fuel size={14} /> Postos
             </button>
@@ -1564,7 +1580,14 @@ export default function Dashboard() {
       {/* GAS STATIONS MODAL */}
       <GasStationModal
         isOpen={isGasStationModalOpen && user?.role === 'adm'}
-        onClose={() => { setIsGasStationModalOpen(false); setGasStationsVersion((v) => v + 1); }}
+        initialMode={gasStationModalConfig.mode}
+        initialStation={gasStationModalConfig.station}
+        onChanged={() => setGasStationsVersion((v) => v + 1)}
+        onClose={() => {
+          setIsGasStationModalOpen(false);
+          setGasStationModalConfig({ mode: 'list', station: null });
+          setGasStationsVersion((v) => v + 1);
+        }}
       />
 
       {/* USER MANAGEMENT MODAL */}
