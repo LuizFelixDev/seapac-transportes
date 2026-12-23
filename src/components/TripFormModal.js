@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, RefreshCw, Loader2, AlertTriangle, Eye, Plus } from 'lucide-react';
+import { X, RefreshCw, Loader2, AlertTriangle, Eye, EyeOff, Plus, Handshake, Copy, Check } from 'lucide-react';
 import MapPickerModal from './MapPickerModal';
 import { parseVehicleObservations, addObservationToVehicle } from '@/lib/vehicleUtils';
 
@@ -25,6 +25,8 @@ export default function TripFormModal({ isOpen, onClose, onSubmit, trip, lastTri
   const [fuelType, setFuelType] = useState('');
   const [gasStationId, setGasStationId] = useState('');
   const [gasStations, setGasStations] = useState([]);
+  const [revealedAgreementStationId, setRevealedAgreementStationId] = useState(null);
+  const [copiedAgreementStationId, setCopiedAgreementStationId] = useState(null);
   const [error, setError] = useState('');
 
   // Load registered gas stations when refuel section is enabled
@@ -879,7 +881,11 @@ export default function TripFormModal({ isOpen, onClose, onSubmit, trip, lastTri
                       id="gasStationId"
                       className="form-control"
                       value={gasStationId}
-                      onChange={(e) => setGasStationId(e.target.value)}
+                      onChange={(e) => {
+                        setGasStationId(e.target.value);
+                        setRevealedAgreementStationId(null);
+                        setCopiedAgreementStationId(null);
+                      }}
                     >
                       <option value="">Selecione o posto...</option>
                       {gasStationId && !gasStations.some((s) => s.id === gasStationId) && (
@@ -887,10 +893,55 @@ export default function TripFormModal({ isOpen, onClose, onSubmit, trip, lastTri
                       )}
                       {gasStations.map((s) => (
                         <option key={s.id} value={s.id}>
-                          {s.name}{s.location ? ` — ${s.location}` : ''}
+                          {s.name}{s.location ? ` — ${s.location}` : ''}{s.agreementNumber ? ' (Convênio)' : ''}
                         </option>
                       ))}
                     </select>
+                    {selectedStation?.agreementNumber && (() => {
+                      const isAgreementVisible = revealedAgreementStationId === selectedStation.id;
+                      const isAgreementCopied = copiedAgreementStationId === selectedStation.id;
+                      return (
+                        <div className="station-agreement-notice">
+                          <div className="station-agreement-notice-top">
+                            <span className="station-agreement-notice-text">
+                              <Handshake size={14} />
+                              A empresa possui convênio com este posto.
+                            </span>
+                            <button
+                              type="button"
+                              className="station-agreement-btn"
+                              aria-expanded={isAgreementVisible}
+                              onClick={() => setRevealedAgreementStationId((curr) => (curr === selectedStation.id ? null : selectedStation.id))}
+                            >
+                              {isAgreementVisible ? <><EyeOff size={12} /> Ocultar nº</> : <><Eye size={12} /> Consultar nº</>}
+                            </button>
+                          </div>
+                          {isAgreementVisible && (
+                            <div className="station-agreement-box">
+                              <span>
+                                Nº do convênio: <strong className="station-agreement-code">{selectedStation.agreementNumber}</strong>
+                              </span>
+                              <button
+                                type="button"
+                                className="station-agreement-copy"
+                                onClick={async () => {
+                                  try {
+                                    await navigator.clipboard.writeText(selectedStation.agreementNumber);
+                                    setCopiedAgreementStationId(selectedStation.id);
+                                    setTimeout(() => setCopiedAgreementStationId((curr) => (curr === selectedStation.id ? null : curr)), 1800);
+                                  } catch (err) {
+                                    console.error('Erro ao copiar número do convênio:', err);
+                                  }
+                                }}
+                                title="Copiar número do convênio"
+                              >
+                                {isAgreementCopied ? <><Check size={12} /> Copiado</> : <><Copy size={12} /> Copiar</>}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                     {gasStations.length === 0 && (
                       <small style={{ color: 'hsl(var(--muted-foreground))', fontSize: '0.75rem' }}>
                         Nenhum posto cadastrado. Peça a um administrador para cadastrar.

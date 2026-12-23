@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getGasStations, addGasStation, deleteGasStation } from '@/lib/db';
+import { getGasStations, addGasStation, updateGasStation, deleteGasStation } from '@/lib/db';
 import { isAdmin } from '@/lib/session';
 
 const forbidden = () =>
@@ -18,13 +18,36 @@ export async function POST(request) {
   try {
     if (!(await isAdmin())) return forbidden();
     const body = await request.json();
-    if (!body.name) {
+    if (!body.name || !String(body.name).trim()) {
       return NextResponse.json({ error: 'Nome do posto é obrigatório.' }, { status: 400 });
     }
-    return NextResponse.json(await addGasStation(body), { status: 201 });
+    return NextResponse.json(await addGasStation({ ...body, name: String(body.name).trim() }), { status: 201 });
   } catch (error) {
     console.error('API Error (POST /api/gas-stations):', error);
     return NextResponse.json({ error: 'Erro ao cadastrar posto.' }, { status: 500 });
+  }
+}
+
+export async function PUT(request) {
+  try {
+    if (!(await isAdmin())) return forbidden();
+    const body = await request.json();
+    if (!body.id) {
+      return NextResponse.json({ error: 'ID do posto é obrigatório.' }, { status: 400 });
+    }
+    if (!body.name || !String(body.name).trim()) {
+      return NextResponse.json({ error: 'Nome do posto é obrigatório.' }, { status: 400 });
+    }
+    const updated = await updateGasStation(body.id, {
+      ...body,
+      name: String(body.name).trim(),
+      location: body.location ? String(body.location).trim() : '',
+    });
+    if (!updated) return NextResponse.json({ error: 'Posto não encontrado.' }, { status: 404 });
+    return NextResponse.json(updated);
+  } catch (error) {
+    console.error('API Error (PUT /api/gas-stations):', error);
+    return NextResponse.json({ error: 'Erro ao atualizar posto.' }, { status: 500 });
   }
 }
 

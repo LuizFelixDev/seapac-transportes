@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Fuel, MapPin, Droplets, Trophy, CalendarDays, ChevronDown, Check } from 'lucide-react';
+import { Fuel, MapPin, Droplets, Trophy, CalendarDays, ChevronDown, Check, Handshake, Eye, EyeOff, Copy, Plus, Edit3, Trash2 } from 'lucide-react';
 
 const PERIODS = [
   { key: 'daily', label: 'Diário', desc: 'Abastecido hoje' },
@@ -34,13 +34,52 @@ const liters = (v) => `${Number(v || 0).toLocaleString('pt-BR', { maximumFractio
  *  1. Liters consumed per vehicle (all refuels in `trips`, split by fuel type)
  *  2. Gas stations with their gasoline / ethanol price per liter
  */
-export default function FuelMiniDashboards({ vehicles = [], trips = [], refreshKey = 0 }) {
+export default function FuelMiniDashboards({
+  vehicles = [],
+  trips = [],
+  refreshKey = 0,
+  canManageStations = false,
+  onAddStation,
+  onEditStation,
+  onStationsChanged,
+}) {
   const [stations, setStations] = useState([]);
   const [stationsStatus, setStationsStatus] = useState('loading'); // loading | ok | error
+  const [revealedAgreementId, setRevealedAgreementId] = useState(null);
+  const [copiedStationId, setCopiedStationId] = useState(null);
+  const [deletingStationId, setDeletingStationId] = useState(null);
   const [period, setPeriod] = useState('all');
   const [periodOpen, setPeriodOpen] = useState(false);
   const periodRef = useRef(null);
   const currentPeriod = PERIODS.find((p) => p.key === period);
+
+  const handleCopyAgreement = async (stationId, number) => {
+    try {
+      await navigator.clipboard.writeText(number);
+      setCopiedStationId(stationId);
+      setTimeout(() => setCopiedStationId((curr) => (curr === stationId ? null : curr)), 1800);
+    } catch (err) {
+      console.error('Erro ao copiar número do convênio:', err);
+    }
+  };
+
+  const handleDeleteStation = async (station) => {
+    if (!confirm(`Tem certeza que deseja excluir o posto ${station.name}?`)) return;
+    setDeletingStationId(station.id);
+    try {
+      const res = await fetch(`/api/gas-stations?id=${encodeURIComponent(station.id)}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Erro ao excluir posto.');
+      setStations((prev) => prev.filter((x) => x.id !== station.id));
+      if (revealedAgreementId === station.id) setRevealedAgreementId(null);
+      onStationsChanged?.();
+    } catch (err) {
+      console.error('Erro ao excluir posto:', err);
+      alert(err.message || 'Erro ao excluir posto.');
+    } finally {
+      setDeletingStationId(null);
+    }
+  };
 
   useEffect(() => {
     if (!periodOpen) return;
@@ -222,13 +261,27 @@ export default function FuelMiniDashboards({ vehicles = [], trips = [], refreshK
               <p>Valor do litro (R$/L)</p>
             </div>
           </div>
-          <span className="mini-dash-pill">{stations.length} posto{stations.length !== 1 ? 's' : ''}</span>
+          <div className="mini-dash-actions">
+            <span className="mini-dash-pill">{stations.length} posto{stations.length !== 1 ? 's' : ''}</span>
+            {canManageStations && (
+              <button
+                type="button"
+                id="mini-dash-add-station-btn"
+                className="mini-dash-add-btn"
+                onClick={() => onAddStation?.()}
+                title="Cadastrar novo posto"
+              >
+                <Plus size={13} /> Cadastrar
+              </button>
+            )}
+          </div>
         </header>
 
-        <div className="mini-dash-table-head">
+        <div className={`mini-dash-table-head ${canManageStations ? 'has-actions' : ''}`}>
           <span>Posto</span>
           <span>Gasolina</span>
           <span>Álcool</span>
+          {canManageStations && <span>Ações</span>}
         </div>
 
         <ul className="mini-dash-list" id="gas-station-prices-list">
@@ -242,8 +295,10 @@ export default function FuelMiniDashboards({ vehicles = [], trips = [], refreshK
               const g = Number(s.gasolinePrice);
               const e = Number(s.ethanolPrice);
               const ethanolWorthIt = g > 0 && e > 0 && e / g <= 0.7;
+              const hasAgreement = Boolean(s.agreementNumber);
+              const isAgreementOpen = hasAgreement && revealedAgreementId === s.id;
               return (
-                <li key={s.id} className="mini-dash-station">
+                <li key={s.id} className={`mini-dash-station ${canManageStations ? 'has-actions' : ''}`}>
                   <div className="station-info">
                     <strong>{s.name}</strong>
                     {s.location && (
@@ -254,6 +309,21 @@ export default function FuelMiniDashboards({ vehicles = [], trips = [], refreshK
                         {ethanolWorthIt ? 'Álcool compensa' : 'Gasolina compensa'} ({Math.round((e / g) * 100)}%)
                       </span>
                     )}
+                    {hasAgreement && (
+                      <div className="station-agreement-row">
+                        <span className="station-agreement-badge" title="A empresa possui convênio com este posto">
+                          <Handshake size={11} /> Convênio da empresa
+                        </span>
+                        <button
+                          type="button"
+                          className="station-agreement-btn"
+                          aria-expanded={isAgreementOpen}
+                          onClick={() => setRevealedAgreementId((curr) => (curr === s.id ? null : s.id))}
+                        >
+                          {isAgreementOpen ? <><EyeOff size={11} /> Ocultar</> : <><Eye size={11} /> Consultar nº</>}
+                        </button>
+                      </div>
+                    )}
                   </div>
                   <span className={`price gasoline ${g > 0 && g === cheapest.gasoline ? 'best' : ''}`}>
                     {g > 0 ? brl(g) : '—'}
@@ -263,6 +333,44 @@ export default function FuelMiniDashboards({ vehicles = [], trips = [], refreshK
                     {e > 0 ? brl(e) : '—'}
                     {e > 0 && e === cheapest.ethanol && stations.length > 1 && <Trophy size={11} />}
                   </span>
+                  {canManageStations && (
+                    <div className="station-actions">
+                      <button
+                        type="button"
+                        className="station-action-btn edit"
+                        title={`Alterar ${s.name}`}
+                        aria-label={`Alterar ${s.name}`}
+                        onClick={() => onEditStation?.(s)}
+                      >
+                        <Edit3 size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className="station-action-btn delete"
+                        title={`Excluir ${s.name}`}
+                        aria-label={`Excluir ${s.name}`}
+                        disabled={deletingStationId === s.id}
+                        onClick={() => handleDeleteStation(s)}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  )}
+                  {isAgreementOpen && (
+                    <div className="station-agreement-box mini-dash-agreement-box">
+                      <span>
+                        A empresa tem convênio com este posto • Nº: <strong className="station-agreement-code">{s.agreementNumber}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        className="station-agreement-copy"
+                        onClick={() => handleCopyAgreement(s.id, s.agreementNumber)}
+                        title="Copiar número do convênio"
+                      >
+                        {copiedStationId === s.id ? <><Check size={11} /> Copiado</> : <><Copy size={11} /> Copiar</>}
+                      </button>
+                    </div>
+                  )}
                 </li>
               );
             })}

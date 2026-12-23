@@ -118,8 +118,14 @@ async function ensureSchema() {
         name TEXT NOT NULL,
         location TEXT,
         "gasolinePrice" NUMERIC(10, 3) DEFAULT 0,
-        "ethanolPrice" NUMERIC(10, 3) DEFAULT 0
+        "ethanolPrice" NUMERIC(10, 3) DEFAULT 0,
+        "agreementNumber" TEXT
       );
+    `;
+
+    await sql`
+      ALTER TABLE gas_stations
+      ADD COLUMN IF NOT EXISTS "agreementNumber" TEXT;
     `;
 
     // Vincular posto de combustível ao abastecimento da viagem
@@ -648,6 +654,7 @@ function mapStation(r) {
     ...r,
     gasolinePrice: Number(r.gasolinePrice) || 0,
     ethanolPrice: Number(r.ethanolPrice) || 0,
+    agreementNumber: r.agreementNumber ? String(r.agreementNumber).trim() : '',
   };
 }
 
@@ -662,11 +669,29 @@ export async function addGasStation(data) {
   await ensureSchema();
   const sql = getClient();
   const id = crypto.randomUUID();
+  const agreementNumber = data.agreementNumber ? String(data.agreementNumber).trim() : null;
   const rows = await sql`
-    INSERT INTO gas_stations (id, name, location, "gasolinePrice", "ethanolPrice")
-    VALUES (${id}, ${data.name}, ${data.location || ''}, ${Number(data.gasolinePrice) || 0}, ${Number(data.ethanolPrice) || 0})
+    INSERT INTO gas_stations (id, name, location, "gasolinePrice", "ethanolPrice", "agreementNumber")
+    VALUES (${id}, ${data.name}, ${data.location || ''}, ${Number(data.gasolinePrice) || 0}, ${Number(data.ethanolPrice) || 0}, ${agreementNumber})
     RETURNING *`;
   return mapStation(rows[0]);
+}
+
+export async function updateGasStation(id, data) {
+  await ensureSchema();
+  const sql = getClient();
+  const agreementNumber = data.agreementNumber ? String(data.agreementNumber).trim() : null;
+  const rows = await sql`
+    UPDATE gas_stations
+    SET
+      name = ${data.name},
+      location = ${data.location || ''},
+      "gasolinePrice" = ${Number(data.gasolinePrice) || 0},
+      "ethanolPrice" = ${Number(data.ethanolPrice) || 0},
+      "agreementNumber" = ${agreementNumber}
+    WHERE id = ${id}
+    RETURNING *`;
+  return rows.length > 0 ? mapStation(rows[0]) : null;
 }
 
 export async function deleteGasStation(id) {

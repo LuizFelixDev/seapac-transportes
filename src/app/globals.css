@@ -568,6 +568,70 @@ header.app-header {
   gap: 0.5rem;
 }
 
+.mini-dash-table-head.has-actions,
+.mini-dash-station.has-actions {
+  grid-template-columns: minmax(0, 1fr) 86px 86px 58px;
+}
+
+.mini-dash-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: hsl(var(--primary));
+  border: 1px solid hsl(var(--primary));
+  padding: 0.24rem 0.65rem;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.mini-dash-add-btn:hover {
+  background: hsl(var(--primary-hover));
+  transform: translateY(-1px);
+}
+
+.station-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.station-action-btn {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.station-action-btn.edit:hover {
+  color: hsl(var(--primary));
+  border-color: rgba(var(--primary-rgb), 0.45);
+  background: rgba(var(--primary-rgb), 0.12);
+}
+
+.station-action-btn.delete:hover {
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.station-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .mini-dash-table-head {
   font-size: 0.66rem;
   font-weight: 800;
@@ -645,12 +709,139 @@ header.app-header {
 
 .mini-dash-station .price.best svg { color: #f59e0b; }
 
+/* Gas station company agreement (convênio) notice & lookup */
+.station-agreement-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
+}
+
+.station-agreement-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: hsl(var(--primary));
+  background: rgba(var(--primary-rgb), 0.12);
+  border: 1px solid rgba(var(--primary-rgb), 0.25);
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  line-height: 1.3;
+}
+
+.station-agreement-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: hsl(var(--foreground));
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  cursor: pointer;
+  line-height: 1.3;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.station-agreement-btn:hover {
+  border-color: hsl(var(--primary));
+  color: hsl(var(--primary));
+}
+
+.station-agreement-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: 7px;
+  font-size: 0.72rem;
+  color: hsl(var(--foreground));
+  background: rgba(var(--primary-rgb), 0.08);
+  border: 1px dashed rgba(var(--primary-rgb), 0.35);
+}
+
+.mini-dash-agreement-box {
+  grid-column: 1 / -1;
+  margin-top: 0.2rem;
+}
+
+.station-agreement-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.3px;
+  padding: 0.05rem 0.3rem;
+  border-radius: 4px;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+}
+
+.station-agreement-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: hsl(var(--primary));
+  background: hsl(var(--card));
+  border: 1px solid rgba(var(--primary-rgb), 0.35);
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.station-agreement-copy:hover {
+  background: hsl(var(--primary));
+  color: #ffffff;
+}
+
+.station-agreement-notice {
+  margin-top: 0.45rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  background: rgba(var(--primary-rgb), 0.08);
+  border: 1px solid rgba(var(--primary-rgb), 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.station-agreement-notice-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.station-agreement-notice-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: hsl(var(--primary));
+}
+
 @media (max-width: 480px) {
   .mini-dash-table-head,
   .mini-dash-station {
     grid-template-columns: minmax(0, 1fr) 78px 78px;
   }
+  .mini-dash-table-head.has-actions,
+  .mini-dash-station.has-actions {
+    grid-template-columns: minmax(0, 1fr) 68px 68px 54px;
+    gap: 0.35rem;
+  }
   .mini-dash-station .price { font-size: 0.74rem; }
+  .station-action-btn { width: 24px; height: 24px; }
 }
 
 
